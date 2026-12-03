@@ -9,7 +9,7 @@ Env:
   QSCAN_LLM_BASE_URL   e.g. https://inferx.thinkingdbx.com/v1
   QSCAN_LLM_MODEL      e.g. inferx-auto
   QSCAN_LLM_API_KEY    secret
-  TRIAGE_BIND          default 127.0.0.1:8790
+  TRIAGE_BIND          default 127.0.0.1:18790
 Endpoints:
   GET  /health   -> {"ok": bool}            (upstream reachability, cached 60s)
   POST /triage   -> {"ok": true, "triage": {...}} | {"ok": false, "error": "..."}
@@ -124,7 +124,7 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    host, port = os.environ.get("TRIAGE_BIND", "127.0.0.1:8790").rsplit(":", 1)
+    host, port = os.environ.get("TRIAGE_BIND", "127.0.0.1:18790").rsplit(":", 1)
     if not (BASE and KEY):
         print("warning: QSCAN_LLM_BASE_URL / QSCAN_LLM_API_KEY not set; /health will report ok=false", file=sys.stderr)
     ThreadingHTTPServer((host, int(port)), H).serve_forever()

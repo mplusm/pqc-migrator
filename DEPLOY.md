@@ -1,62 +1,47 @@
-# Deploying the web scanner to thinkingdbx.com/pqc
+# Deploying thinkingdbx.com/pqc
 
-The site is static: HTML, CSS, JS and the qscan Python sources, which run in the visitor's browser via
-Pyodide (WebAssembly). No backend, database or Python on the server.
+Live at **https://thinkingdbx.com/pqc/** on EC2 `i-05f8b144ed581eef6` (ap-south-1), deployed over SSM.
 
-## 1. Build
+## What runs where
 
-```bash
-python3 scripts/build_web.py        # writes dist/pqc/
-```
+| Piece | Location on the server | Notes |
+|---|---|---|
+| Static scanner + guide | `/var/www/pqc/` | Served via `alias`, kept out of the site's git working copy and `/var/www/thinkingdbx-live`. Reuses the site's `/lambda.css`, `/light-mode.css`, `/lambda.js`, `/nav-mobile.js`. |
+| nginx locations | `/etc/nginx/snippets/pqc.conf` | Pulled into the thinkingdbx.com server block by one line: `include snippets/pqc.conf;` (placed before `location / {`). `^~` keeps the site's regex rules (deny `*.py`, 1-year immutable caching) off `/pqc/`. Sends the CSP as a header, so the scanning worker is covered too. |
+| Rate limit zone | `/etc/nginx/conf.d/pqc-ratelimit.conf` | `pqc_ai`: 20 requests/min per IP, burst 10, for `/pqc/api/`. |
+| AI triage proxy | `/opt/pqc-triage/` + `pqc-triage.service` | systemd, `DynamicUser`, listens on `127.0.0.1:18790` (8790 is taken by another app). |
+| Triage config | `/etc/pqc-triage.env` (root, 0600) | `QSCAN_LLM_BASE_URL=https://inferx.thinkingdbx.com/v1`, `QSCAN_LLM_MODEL=inferx-auto`, and `QSCAN_LLM_API_KEY` once loaded. |
+| API key | SSM Parameter Store `/pqc/inferx-api-key` (SecureString) | Loaded by `/opt/pqc-triage/refresh-key.sh`. Never stored in the repo or in SSM command history. |
+| Config backup | `/root/thinkingdbx.com.nginx.bak-pqc-<timestamp>` | The site config before the `include` line was added. |
 
-## 2. Upload
+## Turning on AI review
 
-```bash
-DEPLOY_HOST=ubuntu@<ec2-host> DEPLOY_KEY=~/.ssh/<key>.pem ./scripts/deploy.sh
-```
-
-This copies `dist/pqc/` to `/var/www/thinkingdbx/pqc/` (override with `WEBROOT=...`).
-If nginx's `root` is a build folder such as `/var/www/thinkingdbx/dist`, set `WEBROOT` to that instead.
-**Note:** if the main Vite site's deploy wipes that folder, `/pqc` goes with it. The `location` block below
-with `alias` keeps it outside the Vite build entirely.
-
-## 3. nginx
-
-Add inside the `server { ... }` block for thinkingdbx.com, **above** any catch-all `location /`, then run
-`sudo nginx -t && sudo systemctl reload nginx`:
-
-```nginx
-location = /pqc { return 301 /pqc/; }
-
-location /pqc/ {
-    alias /var/www/thinkingdbx/pqc/;
-    index index.html;
-    try_files $uri $uri/ =404;
-
-    # Sent as a header so it also covers the scanning Web Worker:
-    # the page and the worker can fetch only this site and the Pyodide/JSZip CDN, so code can't be uploaded anywhere.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "no-referrer" always;
-
-    location ~* \.(css|js|json|py)$ {
-        add_header Cache-Control "no-cache";   # always revalidate, so deploys show up immediately
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
-        add_header X-Content-Type-Options "nosniff" always;
-    }
-}
-```
-
-(nginx doesn't inherit `add_header` into nested locations that set their own, which is why the headers repeat.)
-
-## 4. Check
-
-- `https://thinkingdbx.com/pqc/` loads, the status line says **Scanner ready (45 rules)**, and **Try a sample project**
-  shows 25 findings.
-- `curl -sI https://thinkingdbx.com/pqc/assets/worker.js | grep -i content-security` shows the policy.
-- Optional: link it from the main site's navigation.
+1. Store the key (from your machine):
+   ```bash
+   aws ssm put-parameter --region ap-south-1 --name /pqc/inferx-api-key --type SecureString --overwrite --value "<INFERx key>"
+   ```
+2. Load it on the server:
+   ```bash
+   aws ssm send-command --region ap-south-1 --instance-ids i-05f8b144ed581eef6 --document-name AWS-RunShellScript --parameters 'commands=["/opt/pqc-triage/refresh-key.sh"]'
+   ```
+The page enables the "Review with AI" button automatically when `/pqc/api/health` reports the INFERx endpoint is reachable.
 
 ## Updating
 
-Change rules or playbooks in `qscan/`, run the tests (`python3 -m qscan examples/sample-repo`), rebuild, and redeploy.
-The CLI and the website use the same Python files, so they stay in sync.
+1. Change code, run `python3 -m qscan examples/sample-repo`, then `python3 scripts/build_web.py`.
+2. Preview locally with the site's shared files and the same CSP header nginx sends:
+   `python3 scripts/build_web.py --site-assets <folder with lambda.css etc.>` then `python3 scripts/dev_server.py 8078`.
+3. Deploy: tar `dist/pqc` (and `qscan/` + `server/` if the triage service changed), upload to a private S3 staging
+   bucket, then over SSM: download with a presigned URL, verify the sha256, `rsync --delete` into `/var/www/pqc/`
+   (and `/opt/pqc-triage/`, then `systemctl restart pqc-triage`). nginx needs no change for content updates.
+   Any nginx change: back up, `nginx -t`, and only then reload.
+
+## Rollback
+
+```bash
+# remove /pqc entirely
+sed -i '/include snippets\/pqc.conf;/d' /etc/nginx/sites-available/thinkingdbx.com
+rm -f /etc/nginx/snippets/pqc.conf /etc/nginx/conf.d/pqc-ratelimit.conf
+nginx -t && systemctl reload nginx
+systemctl disable --now pqc-triage
+```

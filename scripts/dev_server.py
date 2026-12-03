@@ -2,6 +2,7 @@
 
     python3 scripts/dev_server.py [port]      # then open http://localhost:<port>/pqc/
 """
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -10,10 +11,18 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 DIST = Path(__file__).resolve().parent.parent / "dist"
-API = "http://127.0.0.1:8790"
+API = "http://127.0.0.1:18790"
+
+
+CSP = re.search(r'Content-Security-Policy "([^"]+)"', (Path(__file__).resolve().parent.parent / "server/deploy/nginx-pqc.conf").read_text()).group(1)
 
 
 class H(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if self.path.startswith("/pqc/") and not self.path.startswith("/pqc/api/"):
+            self.send_header("Content-Security-Policy", CSP)  # same header nginx sends, so the worker is covered too
+        super().end_headers()
+
     def _proxy(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)) if self.command == "POST" else None
         req = urllib.request.Request(API + self.path[len("/pqc/api"):], data=body, method=self.command,
