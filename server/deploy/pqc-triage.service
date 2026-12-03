@@ -1,5 +1,5 @@
 [Unit]
-Description=PQC scanner AI triage proxy
+Description=PQC scanner: AI triage proxy and website TLS check
 After=network-online.target
 
 [Service]

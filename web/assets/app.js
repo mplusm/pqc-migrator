@@ -11,10 +11,10 @@
   let result = null, projectName = "project";
 
   const setStatus = (msg, err = false) => { const s = $("status"); s.textContent = msg; s.classList.toggle("err", err); };
-  const setBusy = (busy) => ["pickDir", "pickZip", "sample"].forEach((id) => ($(id).disabled = busy));
+  const setBusy = (busy) => ["pickDir", "pickZip", "sample", "ghGo"].forEach((id) => ($(id).disabled = busy));
 
   worker.onmessage = ({ data }) => {
-    if (data.type === "ready") { setBusy(false); setStatus(`Scanner ready (${data.rules} rules). Choose a folder or .zip.`); }
+    if (data.type === "ready") { setBusy(false); setStatus(`Scanner ready (${data.rules} rules). Choose a folder or .zip, or paste a GitHub URL.`); }
     else if (data.type === "progress") setStatus(`${data.stage}… ${data.done.toLocaleString()} / ${data.total.toLocaleString()} files`);
     else if (data.type === "error") { setBusy(false); setStatus("Error: " + data.message, true); }
     else if (data.type === "result") { setBusy(false); result = data; render(); }
@@ -108,6 +108,59 @@
     projectName = "sample-repo";
     startScan(Object.entries(sample).map(([path, text]) => ({ path: "sample-repo/" + path, size: text.length, read: async () => enc.encode(text).buffer })));
   };
+
+  // ---------- Public GitHub repository, fetched straight from GitHub into this browser ----------
+  const GH_MAX_FILES = 5000, GH_MAX_TOTAL = 80_000_000, GH_PARALLEL = 12;
+  function parseGithub(input) {
+    let s = input.trim().replace(/\.git$/, "").replace(/\/+$/, "");
+    if (/^[\w.-]+\/[\w.-]+$/.test(s)) s = "github.com/" + s;
+    const m = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+)(?:\/tree\/([^/]+)(?:\/(.+))?)?$/i);
+    return m ? { owner: m[1], repo: m[2], ref: m[3] ? decodeURIComponent(m[3]) : "", sub: m[4] ? decodeURIComponent(m[4]) : "" } : null;
+  }
+  async function ghJson(url) {
+    const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+    if (r.status === 404) throw new Error("Repository or branch not found. Only public repositories can be scanned by URL.");
+    if ((r.status === 403 || r.status === 429) && r.headers.get("x-ratelimit-remaining") === "0")
+      throw new Error("GitHub's limit for anonymous requests from your network is used up (60 an hour). Try again later, or download the repo as a .zip and choose it above.");
+    if (!r.ok) throw new Error(`GitHub returned ${r.status}.`);
+    return r.json();
+  }
+  async function scanGithub(input) {
+    const g = parseGithub(input);
+    if (!g) { setStatus("Enter a GitHub repository URL, like https://github.com/owner/repo", true); return; }
+    setBusy(true);
+    try {
+      setStatus(`Asking GitHub for ${g.owner}/${g.repo}…`);
+      const api = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}`;
+      const ref = g.ref || (await ghJson(api)).default_branch;
+      const tree = await ghJson(`${api}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+      const prefix = g.sub ? g.sub + "/" : "";
+      let blobs = tree.tree.filter((t) => t.type === "blob" && t.path.startsWith(prefix))
+        .map((t) => ({ path: t.path.slice(prefix.length), size: t.size || 0 }))
+        .filter((t) => keep(t.path, t.size));
+      if (!blobs.length) throw new Error("No scannable text files found in that repository.");
+      if (blobs.length > GH_MAX_FILES || blobs.reduce((a, b) => a + b.size, 0) > GH_MAX_TOTAL)
+        throw new Error(`That repository is too large to fetch file by file (${blobs.length.toLocaleString()} files). Paste a sub-folder URL (…/tree/main/src), download it as a .zip, or use the command-line tool.`);
+      projectName = g.repo + (g.sub ? "/" + g.sub : "");
+      const raw = (p) => `https://raw.githubusercontent.com/${g.owner}/${g.repo}/${tree.sha}/${(prefix + p).split("/").map(encodeURIComponent).join("/")}`;
+      const files = new Array(blobs.length);
+      let next = 0, done = 0, failed = 0;
+      const pull = async () => {
+        while (next < blobs.length) {
+          const i = next++;
+          try { const r = await fetch(raw(blobs[i].path)); if (!r.ok) throw 0; files[i] = { path: blobs[i].path, data: await r.arrayBuffer() }; }
+          catch { failed++; }
+          if (++done % 25 === 0 || done === blobs.length) setStatus(`Downloading from GitHub… ${done.toLocaleString()} / ${blobs.length.toLocaleString()} files`);
+        }
+      };
+      await Promise.all(Array.from({ length: GH_PARALLEL }, pull));
+      const got = files.filter(Boolean);
+      if (!got.length) throw new Error("Could not download any files from GitHub.");
+      if (failed) console.warn(`${failed} files could not be downloaded`);
+      worker.postMessage({ type: "scan", files: got, name: projectName }, got.map((f) => f.data));
+    } catch (err) { setBusy(false); setStatus(err.message || "Could not fetch the repository.", true); }
+  }
+  $("ghForm").onsubmit = (e) => { e.preventDefault(); if (!$("pickDir").disabled) scanGithub($("ghUrl").value); };
 
   // ---------- Rendering ----------
   function render() {
@@ -239,4 +292,46 @@
   $("dlMd").onclick = () => download(`${projectName}-pqc-report.md`, result.markdown, "text/markdown");
   $("print").onclick = () => window.print();
   $("again").onclick = () => { $("results").classList.add("hidden"); $("intro").classList.remove("hidden"); setStatus("Scanner ready. Choose a folder or .zip."); };
+  // ---------- Website check (server connects out; only the domain is sent) ----------
+  const KEX = {
+    pq_default: ["Post-quantum", "INFO"], pq_supported: ["Classical by default", "P2"], kyber_draft: ["Draft Kyber only", "P1"],
+    classical: ["Classical", "P1"], no_tls13: ["No TLS 1.3", "P1"], unknown: ["Unknown", "P2"],
+  };
+  let siteReport = null;
+  $("siteForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const host = $("siteHost").value.trim();
+    if (!host) return;
+    const st = $("siteStatus"), btn = $("siteGo");
+    btn.disabled = true; st.classList.remove("err"); $("siteOut").classList.add("hidden");
+    st.textContent = `Connecting to ${host}…`;
+    try {
+      const r = await fetch("api/tls", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host }) });
+      if (r.status === 429) throw new Error("Too many checks from your network. Wait a minute and try again.");
+      const data = await r.json().catch(() => ({}));
+      if (!data.ok) throw new Error(data.error || "The check is unavailable right now.");
+      siteReport = data.report; st.textContent = ""; renderSite(siteReport);
+    } catch (err) { st.textContent = err.message; st.classList.add("err"); }
+    finally { btn.disabled = false; }
+  };
+  function renderSite(r) {
+    const [kLabel, kPri] = KEX[r.kex.status] || KEX.unknown;
+    const v = r.versions, c = r.cert || {};
+    const old = ["TLS 1.0", "TLS 1.1"].filter((k) => v[k]);
+    const tiles = [
+      ["Key exchange", kLabel, kPri, r.kex.status === "pq_supported" ? "X25519MLKEM768 accepted, not preferred" : (r.kex.group || "")],
+      ["Protocol versions", ["TLS 1.3", "TLS 1.2", "TLS 1.1", "TLS 1.0"].filter((k) => v[k]).join(", ").replace(/TLS /g, "") || "none", old.length ? "P1" : (v["TLS 1.3"] ? "INFO" : "P1"), old.length ? `${old.join(" and ")} still accepted` : "TLS versions accepted"],
+      ["Certificate", c.label || "unknown", c.pq ? "INFO" : "P2", c.signature ? `signed ${c.signature}${c.issuer ? " · " + c.issuer : ""}` : (c.error || "")],
+    ];
+    const order = { P1: 0, P2: 1, P3: 2, INFO: 3 };
+    const fs = [...r.findings].sort((a, b) => order[a.priority] - order[b.priority]);
+    $("siteOut").innerHTML = `
+      <div class="site-meta"><div class="pqc-label">${esc(r.host)} · checked ${esc(r.checked_at || "")}</div>
+        <button class="btn ghost sm" id="siteDl" type="button">Download .json</button></div>
+      <div class="tiles">${tiles.map(([l, val, p, sub]) => `<div class="tile"><div class="label">${esc(l)}</div><div class="value"><i class="c-${p}" aria-hidden="true"></i>${esc(val)}</div><div class="sub">${esc(sub)}</div></div>`).join("")}</div>
+      <div style="margin-top:18px">${fs.map((f) => `<div class="site-f"><div class="sev"><i class="c-${f.priority}" style="display:inline-block;width:9px;height:9px;margin-right:7px"></i>${f.priority === "INFO" ? "OK" : f.priority} <span class="muted" style="font-weight:400">${PRI[f.priority] === "Already PQC" ? "" : PRI[f.priority]}</span></div>
+        <div><h3>${esc(f.title)}</h3><p>${esc(f.detail)}</p>${f.fix ? `<p class="fix"><strong>Fix:</strong> ${esc(f.fix)}</p>` : ""}</div></div>`).join("")}</div>`;
+    $("siteOut").classList.remove("hidden");
+    $("siteDl").onclick = () => download(`${r.host}-pqc-tls.json`, JSON.stringify(r, null, 2), "application/json");
+  }
 })();

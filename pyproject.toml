@@ -18,6 +18,7 @@ Source = "https://github.com/mplusm/pqc-migrator"
 
 [project.scripts]
 qscan = "qscan.__main__:main"
+qscan-tls = "qscan.tls:main"
 
 [tool.setuptools]
 packages = ["qscan"]

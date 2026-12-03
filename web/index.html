@@ -14,7 +14,7 @@
   <div class="hero-in">
     <span class="kicker">Open source · Post-quantum readiness</span>
     <h1>Find the crypto a <span class="g"><span class="hx">quantum computer</span></span> will break.</h1>
-    <p class="sub">The U.S. government and the major cloud and AI companies are urging every organization to move to NIST's post-quantum standards as soon as possible. Step one is knowing where RSA, elliptic-curve and Diffie-Hellman live in your code. <b>Scan a repository in your browser</b> and get a prioritised inventory and a migration plan.</p>
+    <p class="sub">The U.S. government and the major cloud and AI companies are urging every organization to move to NIST's post-quantum standards as soon as possible. Step one is knowing where RSA, elliptic-curve and Diffie-Hellman live in your code. <b>Scan a repository in your browser</b>, or check a live website, and get a prioritised inventory and a migration plan.</p>
   </div>
 </header>
 
@@ -29,10 +29,29 @@
         <button class="btn ghost" id="pickZip" disabled>Choose .zip</button>
         <button class="btn ghost" id="sample" disabled>Try a sample project</button>
       </div>
+      <form class="pqc-gh" id="ghForm">
+        <label for="ghUrl" class="pqc-label">Or a public GitHub repository</label>
+        <div class="pqc-gh-row">
+          <input id="ghUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" required>
+          <button class="btn ghost" id="ghGo" type="submit" disabled>Scan repo</button>
+        </div>
+      </form>
       <input type="file" id="dirInput" webkitdirectory multiple hidden>
       <input type="file" id="zipInput" accept=".zip,application/zip" hidden>
-      <div class="pqc-privacy"><span><b>Your code never leaves this browser.</b> The scanner runs locally in WebAssembly and files are read into memory, never uploaded. The optional AI review sends only flagged snippets, and only if you ask.</span></div>
+      <div class="pqc-privacy"><span><b>Your code never leaves this browser.</b> The scanner runs locally in WebAssembly and files are read into memory, never uploaded. A GitHub repository is downloaded from GitHub straight into this browser. The optional AI review sends only flagged snippets, and only if you ask.</span></div>
       <div id="status" role="status" aria-live="polite">Loading scanner&hellip;</div>
+    </div>
+
+    <div class="pqc-drop pqc-site" id="site">
+      <div class="pqc-label">Check a website · post-quantum TLS</div>
+      <h2 style="margin-top:10px">Is a site's encryption quantum-safe?</h2>
+      <p>Enter a domain. Our server connects to it the way a browser would and reports whether the key exchange is post-quantum (X25519MLKEM768), which TLS versions it accepts, and what its certificate uses. Only the domain name is sent.</p>
+      <form class="pqc-gh-row" id="siteForm" style="max-width:640px">
+        <input id="siteHost" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com" aria-label="Domain to check" required>
+        <button class="btn green" id="siteGo" type="submit">Check site</button>
+      </form>
+      <div id="siteStatus" class="pqc-status" role="status" aria-live="polite"></div>
+      <div id="siteOut" class="hidden"></div>
     </div>
 
     <div class="pqc-pts">

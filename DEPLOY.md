@@ -9,7 +9,7 @@ Live at **https://thinkingdbx.com/pqc/** on an EC2 instance in ap-south-1, deplo
 | Static scanner + guide | `/var/www/pqc/` | Served via `alias`, kept out of the site's git working copy and `/var/www/thinkingdbx-live`. Reuses the site's `/lambda.css`, `/light-mode.css`, `/lambda.js`, `/nav-mobile.js`. |
 | nginx locations | `/etc/nginx/snippets/pqc.conf` | Pulled into the thinkingdbx.com server block by one line: `include snippets/pqc.conf;` (placed before `location / {`). `^~` keeps the site's regex rules (deny `*.py`, 1-year immutable caching) off `/pqc/`. Sends the CSP as a header, so the scanning worker is covered too. |
 | Rate limit zone | `/etc/nginx/conf.d/pqc-ratelimit.conf` | `pqc_ai`: 20 requests/min per IP, burst 10, for `/pqc/api/`. |
-| AI triage proxy | `/opt/pqc-triage/` + `pqc-triage.service` | systemd, `DynamicUser`, listens on `127.0.0.1:18790` (8790 is taken by another app). |
+| AI triage proxy + website TLS check | `/opt/pqc-triage/` + `pqc-triage.service` | systemd, `DynamicUser`, listens on `127.0.0.1:18790` (8790 is taken by another app). |
 | Triage config | `/etc/pqc-triage.env` (root, 0600) | `QSCAN_LLM_BASE_URL=https://inferx.thinkingdbx.com/v1`, `QSCAN_LLM_MODEL=inferx-auto`, and `QSCAN_LLM_API_KEY` once loaded. |
 | API key | SSM Parameter Store `/pqc/inferx-api-key` (SecureString) | Loaded by `/opt/pqc-triage/refresh-key.sh`. Never stored in the repo or in SSM command history. |
 | Config backup | `/root/thinkingdbx.com.nginx.bak-pqc-<timestamp>` | The site config before the `include` line was added. |

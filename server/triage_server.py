@@ -13,10 +13,20 @@ Env:
 Endpoints:
   GET  /health   -> {"ok": bool}            (upstream reachability, cached 60s)
   POST /triage   -> {"ok": true, "triage": {...}} | {"ok": false, "error": "..."}
+  POST /tls      -> {"ok": true, "report": {...}}  post-quantum TLS check of a public website
+
+The TLS check connects out to a host the visitor names, so it only accepts a DNS
+name (no IP literals), port 443, and refuses unless EVERY address the name
+resolves to is public (is_global). It then connects to that resolved address,
+so a second DNS lookup can't redirect it (rebinding). Results are cached for 10
+minutes per host, and at most 4 checks run at once.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
+import socket
+import threading
 import os
 import re
 import sys
@@ -28,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from qscan.llm import SYSTEM, _parse  # noqa: E402  (same prompt and parser as the CLI)
+from qscan import tls as tlscheck  # noqa: E402
 
 BASE = os.environ.get("QSCAN_LLM_BASE_URL", "").rstrip("/")
 MODEL = os.environ.get("QSCAN_LLM_MODEL", "inferx-auto")
@@ -37,6 +48,59 @@ MAX_CODE = 8_000
 FIELDS = ("rule_id", "algorithm", "role", "threat", "file", "line", "replacement", "plan", "library")
 PEM_BODY = re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----)(.*?)(-----END [A-Z ]*PRIVATE KEY-----)", re.S)
 _health = {"t": 0.0, "ok": False}
+HOST_RE = re.compile(r"^(?=.{4,253}$)(?!-)([a-z0-9-]{1,63}(?<!-)\.)+[a-z][a-z0-9-]{0,62}(?<!-)$")
+TLS_SLOTS = threading.BoundedSemaphore(4)
+_tls_cache: dict = {}
+
+
+def normalize_host(raw: str) -> str | None:
+    h = re.sub(r"^[a-z][a-z0-9+.-]*://", "", str(raw).strip().lower()).split("/")[0].split("?")[0].split("#")[0]
+    if "@" in h:
+        return None
+    if h.endswith(":443"):
+        h = h[:-4]
+    h = h.rstrip(".")
+    try:
+        h = h.encode("idna").decode("ascii")
+    except UnicodeError:
+        return None
+    return h if HOST_RE.match(h) else None
+
+
+def public_address(host: str) -> str:
+    try:
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        raise ValueError("That name does not resolve.")
+    addrs = []
+    for *_, sa in infos:
+        ip = ipaddress.ip_address(sa[0].split("%")[0])
+        if getattr(ip, "ipv4_mapped", None):
+            ip = ip.ipv4_mapped
+        if not ip.is_global or ip.is_multicast:
+            raise ValueError("Only public websites can be checked.")
+        addrs.append(ip)
+    v4 = [a for a in addrs if a.version == 4]
+    return str((v4 or addrs)[0])
+
+
+def tls_report(host: str) -> dict:
+    hit = _tls_cache.get(host)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    if not TLS_SLOTS.acquire(timeout=20):
+        raise TimeoutError("busy")
+    try:
+        rep = tlscheck.check(host, 443, ip=public_address(host))
+    finally:
+        TLS_SLOTS.release()
+    rep.pop("ip", None)
+    rep.get("kex", {}).pop("probe", None)
+    rep["checked_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    if len(_tls_cache) > 500:
+        _tls_cache.clear()
+    _tls_cache[host] = (time.time(), rep)
+    return rep
 
 
 def _upstream(path: str, payload: dict | None, timeout: int) -> dict:
@@ -97,6 +161,8 @@ class H(BaseHTTPRequestHandler):
         self._send(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
+        if self.path.rstrip("/").endswith("/tls"):
+            return self._tls()
         if not self.path.rstrip("/").endswith("/triage"):
             return self._send(404, {"ok": False, "error": "not found"})
         n = int(self.headers.get("Content-Length") or 0)
@@ -118,6 +184,28 @@ class H(BaseHTTPRequestHandler):
             return self._send(503, {"ok": False, "error": "AI service unavailable"})
         except ValueError as e:
             return self._send(502, {"ok": False, "error": str(e)})
+
+    def _tls(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > 2000:
+            return self._send(400, {"ok": False, "error": "bad request"})
+        try:
+            host = normalize_host(json.loads(self.rfile.read(n)).get("host", ""))
+        except Exception:
+            host = None
+        if not host:
+            return self._send(400, {"ok": False, "error": "Enter a website's domain name, like example.com."})
+        try:
+            rep = tls_report(host)
+        except ValueError as e:
+            return self._send(400, {"ok": False, "error": str(e)})
+        except TimeoutError:
+            return self._send(503, {"ok": False, "error": "The checker is busy. Try again in a moment."})
+        except Exception:
+            return self._send(502, {"ok": False, "error": "The check failed."})
+        if rep.get("error"):
+            return self._send(200, {"ok": False, "error": rep["error"]})
+        return self._send(200, {"ok": True, "report": rep})
 
     def log_message(self, fmt, *args):  # no request bodies or code in logs
         sys.stderr.write("%s %s\n" % (self.command, self.path))

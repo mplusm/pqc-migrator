@@ -4,8 +4,9 @@ The U.S. government, backed by a joint statement from Amazon, Anthropic, Apple, 
 and Oracle (Dec 2026), is telling organizations to move to the NIST PQC standards as soon as possible. The first step
 every migration framework asks for is a **cryptographic inventory**. Most companies don't have one. qscan builds it.
 
-- **Try it in your browser:** [thinkingdbx.com/pqc](https://thinkingdbx.com/pqc/). The scanner runs locally in
-  WebAssembly; code is never uploaded.
+- **Try it in your browser:** [thinkingdbx.com/pqc](https://thinkingdbx.com/pqc/). Drop a folder or zip, or paste a
+  public GitHub URL. The scanner runs locally in WebAssembly; code is never uploaded. The same page checks whether a
+  live website uses post-quantum key exchange.
 - **Run it on your own machines:** the command-line tool below. Pure Python standard library, no dependencies,
   works offline and in air-gapped networks.
 - **Read the migration guide:** [thinkingdbx.com/pqc/guide.html](https://thinkingdbx.com/pqc/guide.html).
@@ -68,6 +69,31 @@ Start with `report.md`: a summary, every finding ranked with its code context, a
 | `--baseline cbom.json` | Findings already in this earlier CBOM are known and don't fail the build |
 | `--llm` / `--llm-dry-run` | Optional model triage (below) / write what would be sent, send nothing |
 
+### Check live TLS endpoints
+
+`qscan-tls` (or `python3 -m qscan.tls`) connects to servers and reports whether they negotiate the hybrid
+post-quantum key exchange **X25519MLKEM768**, which TLS versions they accept, and what their certificate uses.
+It sends hand-built ClientHello messages and reads only the server's first reply, so it works even where the local
+OpenSSL has no ML-KEM. Point it at internal hosts too: load balancers, API gateways, ingress controllers.
+
+```bash
+qscan-tls example.com internal-api.corp:8443
+qscan-tls --json --fail-on P1 $(cat hosts.txt)    # exit 1 if any endpoint has a P1 finding
+```
+
+```
+github.com:443 (20.207.73.82)  0.6s
+  key exchange: classical (X25519)
+  versions: TLS 1.3 yes, TLS 1.2 yes, TLS 1.1 no, TLS 1.0 no
+  certificate: ECDSA prime256v1, signed ecdsa-with-SHA256
+  [P1] Key exchange is not post-quantum
+  [P2] Certificate key is quantum-vulnerable (ECDSA prime256v1)
+```
+
+Key exchange is reported as `pq_default` (picked X25519MLKEM768 when offered), `pq_supported` (accepts it only when
+it's the client's only choice), `kyber_draft` (only the pre-standard X25519Kyber768Draft00), `classical` or
+`no_tls13`.
+
 ### In CI (GitHub Actions)
 
 ```yaml
@@ -109,7 +135,10 @@ Point it at a model you host yourself and nothing leaves your network.
 
 `web/` is the static site behind [thinkingdbx.com/pqc](https://thinkingdbx.com/pqc/). It runs this same Python package
 in the visitor's browser (Pyodide / WebAssembly), so code is never uploaded, and adds a results dashboard with
-CBOM/SARIF/Markdown downloads and the migration guide. Build it with `python3 scripts/build_web.py`. The pages use
+CBOM/SARIF/Markdown downloads and the migration guide. A public GitHub repository can be scanned by URL: the browser
+reads the file list from the GitHub API and downloads each file from `raw.githubusercontent.com` directly. The
+website check calls a small service (`server/triage_server.py`, `POST /tls`) that only accepts a domain name on port
+443 and refuses names that resolve to private, loopback or link-local addresses. Build it with `python3 scripts/build_web.py`. The pages use
 thinkingdbx.com's shared styles and navigation; for your own machines, the command-line tool gives the same results.
 Hosting notes are in [DEPLOY.md](DEPLOY.md).
 
