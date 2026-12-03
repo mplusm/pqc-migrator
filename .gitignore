@@ -5,3 +5,5 @@ qscan-out/
 dist/
 *.egg-info/
 .claude/
+build/
+*.egg-info/
