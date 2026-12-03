@@ -8,8 +8,13 @@ version = "0.2.0"
 description = "Post-quantum cryptography inventory and migration helper: finds RSA/ECC/DH usage, emits CBOM, SARIF and fix playbooks"
 readme = "README.md"
 requires-python = ">=3.9"
+license = {text = "Apache-2.0"}
 dependencies = []
 keywords = ["post-quantum", "pqc", "cryptography", "ml-kem", "ml-dsa", "cbom", "sarif", "security"]
+
+[project.urls]
+Homepage = "https://thinkingdbx.com/pqc/"
+Source = "https://github.com/mplusm/pqc-migrator"
 
 [project.scripts]
 qscan = "qscan.__main__:main"

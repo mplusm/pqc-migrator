@@ -12,7 +12,7 @@
 <header class="hero" id="top">
   <div class="hero-bg" data-field="fan"><canvas aria-hidden="true"></canvas></div>
   <div class="hero-in">
-    <span class="kicker">Open tool · Post-quantum readiness</span>
+    <span class="kicker">Open source · Post-quantum readiness</span>
     <h1>Find the crypto a <span class="g"><span class="hx">quantum computer</span></span> will break.</h1>
     <p class="sub">The U.S. government and the major cloud and AI companies are urging every organization to move to NIST's post-quantum standards as soon as possible. Step one is knowing where RSA, elliptic-curve and Diffie-Hellman live in your code. <b>Scan a repository in your browser</b> and get a prioritised inventory and a migration plan.</p>
   </div>
@@ -101,11 +101,14 @@
 <section>
   <div class="sec-head">
     <div class="eyebrow">Next</div>
-    <h2 class="h2">Run it in CI, or read the migration guide</h2>
-    <p class="lead">The same scanner is a command-line tool that fails builds on new quantum-vulnerable crypto and uploads SARIF to code scanning. The guide covers the order of work, from hybrid TLS to PKI.</p>
+    <h2 class="h2">Run it on your own machines, or read the guide</h2>
+    <p class="lead">The same scanner is an open-source command-line tool (Apache-2.0, no dependencies) that runs on-prem and in air-gapped networks, fails builds on new quantum-vulnerable crypto, and uploads SARIF to code scanning. The guide covers the order of work, from hybrid TLS to PKI.</p>
+    <pre class="pqc-cmd">pip install git+https://github.com/mplusm/pqc-migrator
+qscan /path/to/repo --out qscan-out --fail-on P1</pre>
   </div>
   <div class="pqc-btns">
-    <a class="btn green lg" href="guide.html">Read the migration guide</a>
+    <a class="btn green lg" href="https://github.com/mplusm/pqc-migrator" target="_blank" rel="noopener">Get it on GitHub</a>
+    <a class="btn ghost lg" href="guide.html">Read the migration guide</a>
     <a class="btn ghost lg" href="/book?type=call&amp;utm_source=pqc&amp;utm_medium=site&amp;utm_content=pqc_cta">Talk to us about a migration</a>
   </div>
 </section>
@@ -113,6 +116,6 @@
 <!--#FOOTER-->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script src="assets/app.js"></script>
-<script src="/nav-mobile.js?v=20261006" defer></script>
+<script src="/nav-mobile.js?v=20261204" defer></script>
 </body>
 </html>

@@ -4,8 +4,14 @@ The U.S. government, backed by a joint statement from Amazon, Anthropic, Apple, 
 and Oracle (Dec 2026), is telling organizations to move to the NIST PQC standards as soon as possible. The first step
 every migration framework asks for is a **cryptographic inventory**. Most companies don't have one. qscan builds it.
 
-**No AI is required.** The core is deterministic, stdlib-only Python, and code never leaves the machine.
-An optional step can add triage from a **self-hosted open-source model** through any OpenAI-compatible endpoint.
+- **Try it in your browser:** [thinkingdbx.com/pqc](https://thinkingdbx.com/pqc/). The scanner runs locally in
+  WebAssembly; code is never uploaded.
+- **Run it on your own machines:** the command-line tool below. Pure Python standard library, no dependencies,
+  works offline and in air-gapped networks.
+- **Read the migration guide:** [thinkingdbx.com/pqc/guide.html](https://thinkingdbx.com/pqc/guide.html).
+
+**No AI is required.** The core is deterministic, and code never leaves the machine. An optional step can add triage
+from a **self-hosted open-source model** through any OpenAI-compatible endpoint.
 
 ## What it does
 
@@ -21,12 +27,69 @@ An optional step can add triage from a **self-hosted open-source model** through
 5. **Report and gate**: `cbom.json` (CycloneDX 1.6-style Cryptographic Bill of Materials), `qscan.sarif`
    (GitHub/GitLab code scanning), `report.md`. Use `--fail-on P1 --baseline cbom.json` to block *new* vulnerable crypto in CI.
 
+## Install
+
+Needs Python 3.9 or newer. `openssl` on the PATH is optional (used to read the algorithm of certificates).
+
+```bash
+pip install git+https://github.com/mplusm/pqc-migrator
+qscan --help
+```
+
+Or run it straight from a clone, with nothing installed:
+
+```bash
+git clone https://github.com/mplusm/pqc-migrator
+cd pqc-migrator
+python3 -m qscan examples/sample-repo --out qscan-out
+```
+
+### Air-gapped / on-prem
+
+qscan has no third-party dependencies and makes no network calls (unless you turn on `--llm`). To use it inside a
+network with no internet access, copy the repository in (a `git clone`, a zip from the GitHub "Code" button, or a wheel
+built with `pip wheel . -w dist/`) and run `python3 -m qscan` or `pip install` the wheel offline.
+
 ## Usage
 
 ```bash
-python3 -m qscan /path/to/repo --out qscan-out
-python3 -m qscan /path/to/repo --fail-on P1 --baseline qscan-out/cbom.json   # CI: fail only on new findings
+qscan /path/to/repo --out qscan-out                          # writes cbom.json, qscan.sarif, report.md
+qscan /path/to/repo --fail-on P1                             # exit 1 if any P1 finding
+qscan /path/to/repo --fail-on P1 --baseline qscan-out/cbom.json   # CI: fail only on findings that are new
 ```
+
+Start with `report.md`: a summary, every finding ranked with its code context, and a fix playbook per pattern found.
+`cbom.json` is the inventory to keep and diff over time. See `examples/sample-repo` and `examples/sample-output`.
+
+| Flag | What it does |
+|---|---|
+| `--out DIR` | Output folder (default `qscan-out`) |
+| `--fail-on P1\|P2\|P3` | Exit 1 if any finding at or above this priority (CI gate) |
+| `--baseline cbom.json` | Findings already in this earlier CBOM are known and don't fail the build |
+| `--llm` / `--llm-dry-run` | Optional model triage (below) / write what would be sent, send nothing |
+
+### In CI (GitHub Actions)
+
+```yaml
+name: pqc-scan
+on: [pull_request]
+jobs:
+  qscan:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install git+https://github.com/mplusm/pqc-migrator
+      - run: qscan . --out qscan-out --fail-on P1 --baseline .qscan/cbom.json
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with: { sarif_file: qscan-out/qscan.sarif }
+```
+
+Commit a first `cbom.json` as `.qscan/cbom.json` so existing findings are known and only new ones fail the build.
+The same commands work in GitLab CI, Jenkins or any runner with Python.
 
 ### Optional: open-source model triage
 
@@ -34,24 +97,28 @@ python3 -m qscan /path/to/repo --fail-on P1 --baseline qscan-out/cbom.json   # C
 export QSCAN_LLM_BASE_URL=http://localhost:8000/v1      # vLLM / Ollama / TGI / llama.cpp
 export QSCAN_LLM_MODEL=Qwen/Qwen2.5-Coder-32B-Instruct
 export QSCAN_LLM_API_KEY=...                             # if the endpoint needs one
-python3 -m qscan /path/to/repo --llm-dry-run   # review exactly what would be sent first
-python3 -m qscan /path/to/repo --llm           # adds verdict, data-lifetime, plan and draft patch per finding
+qscan /path/to/repo --llm-dry-run   # review exactly what would be sent first
+qscan /path/to/repo --llm           # adds verdict, data-lifetime, plan and draft patch per finding
 ```
 
 The model only adds information. False positives are downgraded to P3, and long-lived data on a
 harvest-now-decrypt-later path is bumped to the top. Private-key findings are never sent, and PEM bodies are redacted.
-
-See `examples/sample-repo` and `examples/sample-output`.
+Point it at a model you host yourself and nothing leaves your network.
 
 ## Web version
 
-`web/` is a static site that runs this same Python package in the visitor's browser (Pyodide / WebAssembly),
-so code is never uploaded. It includes a results dashboard with CBOM/SARIF/Markdown downloads and a migration guide.
-Build it with `python3 scripts/build_web.py`. To host it at thinkingdbx.com/pqc, see [DEPLOY.md](DEPLOY.md).
+`web/` is the static site behind [thinkingdbx.com/pqc](https://thinkingdbx.com/pqc/). It runs this same Python package
+in the visitor's browser (Pyodide / WebAssembly), so code is never uploaded, and adds a results dashboard with
+CBOM/SARIF/Markdown downloads and the migration guide. Build it with `python3 scripts/build_web.py`. The pages use
+thinkingdbx.com's shared styles and navigation; for your own machines, the command-line tool gives the same results.
+Hosting notes are in [DEPLOY.md](DEPLOY.md).
 
-## Install as a command
+## Limits
 
-```bash
-pip install git+https://github.com/mplusm/pqc-migrator
-qscan /path/to/repo --out qscan-out
-```
+qscan finds crypto by pattern, so it reports what the code *says*, not what runs: crypto chosen at runtime, inside
+binaries, in vendor products or in network devices needs other tools or a vendor questionnaire. Treat the output as
+the starting inventory, not a guarantee that nothing else exists.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

@@ -106,3 +106,4 @@ body .pqc-table .tag, body #playbooks .tag, body #aiPanel .tag { display: inline
   nav.nav, .pqc-drop, .toolbar, .pqc-downloads, footer, #intro, #aiPanel .pqc-btns, body::after { display: none !important; }
   tr.detail { display: table-row !important; }
 }
+.pqc-cmd { max-width: 720px; margin: 18px 0 0 !important; }

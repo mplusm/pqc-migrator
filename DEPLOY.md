@@ -1,6 +1,6 @@
 # Deploying thinkingdbx.com/pqc
 
-Live at **https://thinkingdbx.com/pqc/** on EC2 `i-05f8b144ed581eef6` (ap-south-1), deployed over SSM.
+Live at **https://thinkingdbx.com/pqc/** on an EC2 instance in ap-south-1, deployed over SSM. `<instance-id>` below is that instance.
 
 ## What runs where
 
@@ -22,7 +22,7 @@ Live at **https://thinkingdbx.com/pqc/** on EC2 `i-05f8b144ed581eef6` (ap-south-
    ```
 2. Load it on the server:
    ```bash
-   aws ssm send-command --region ap-south-1 --instance-ids i-05f8b144ed581eef6 --document-name AWS-RunShellScript --parameters 'commands=["/opt/pqc-triage/refresh-key.sh"]'
+   aws ssm send-command --region ap-south-1 --instance-ids <instance-id> --document-name AWS-RunShellScript --parameters 'commands=["/opt/pqc-triage/refresh-key.sh"]'
    ```
 The page enables the "Review with AI" button automatically when `/pqc/api/health` reports the INFERx endpoint is reachable.
 
