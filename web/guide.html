@@ -1,32 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--#HEAD-->
 <title>Post-quantum cryptography migration guide | thinkingdbx</title>
 <meta name="description" content="A practical guide to migrating to NIST post-quantum cryptography: inventory, prioritise harvest-now-decrypt-later risk, hybrid TLS, ML-KEM and ML-DSA by language and platform.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
-<link rel="stylesheet" href="assets/app.css">
+<link rel="canonical" href="https://thinkingdbx.com/pqc/guide.html">
 </head>
-<body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="./">PQC Scanner <span>by thinkingdbx</span></a>
-  <nav><a href="./">Scanner</a><a href="guide.html" aria-current="page">Migration guide</a><a href="https://github.com/mplusm/pqc-migrator">CLI</a></nav>
-</div></header>
+<body class="pqc">
+<!--#NAV-->
 
-<main class="wrap prose">
-  <div class="hero">
-    <div class="pill">Updated December 2026</div>
-    <h1>Migrating to post-quantum cryptography</h1>
-    <p class="lead">A large enough quantum computer breaks RSA, elliptic-curve cryptography and Diffie-Hellman outright. NIST published replacements in 2024, and the U.S. government is urging organizations to migrate as soon as possible. This is the practical order of work.</p>
+<header class="hero">
+  <div class="hero-bg" data-field="fan"><canvas aria-hidden="true"></canvas></div>
+  <div class="hero-in">
+    <span class="kicker">Guide · Updated December 2026</span>
+    <h1>Migrating to <span class="g"><span class="hx">post-quantum</span></span> cryptography</h1>
+    <p class="sub">A large enough quantum computer breaks RSA, elliptic-curve cryptography and Diffie-Hellman outright. NIST published the replacements in 2024, and the U.S. government is urging organizations to migrate <b>as soon as possible</b>. This is the practical order of work.</p>
   </div>
+</header>
 
-  <h2>Why now, if quantum computers aren't here yet</h2>
-  <p><strong>Harvest now, decrypt later.</strong> An attacker can record encrypted traffic today and decrypt it once a capable quantum computer exists. Anything that must stay secret for years (health records, financial data, trade secrets, government data) is already exposed if it travels over classical key exchange. Signatures are less urgent, because a forged signature only matters once the attack is possible, but the systems that verify signatures (PKI, firmware, devices) take the longest to replace.</p>
+<section>
+  <div class="sec-head"><h2 class="h2">Why now, if quantum computers aren't here yet</h2></div>
+  <div class="pqc-prose">
+<p><strong>Harvest now, decrypt later.</strong> An attacker can record encrypted traffic today and decrypt it once a capable quantum computer exists. Anything that must stay secret for years (health records, financial data, trade secrets, government data) is already exposed if it travels over classical key exchange. Signatures are less urgent, because a forged signature only matters once the attack is possible, but the systems that verify signatures (PKI, firmware, devices) take the longest to replace.</p>
   <p>NIST's transition plan (IR 8547, in draft) proposes deprecating quantum-vulnerable public-key algorithms after 2030 and disallowing them after 2035. Large migrations take years, so the inventory should start now.</p>
-
-  <h2>The standards</h2>
-  <table>
+  </div>
+</section>
+<section>
+  <div class="sec-head"><h2 class="h2">The standards</h2></div>
+  <div class="pqc-prose">
+<table class="pqc-table">
     <thead><tr><th>Standard</th><th>Algorithm</th><th>Replaces</th><th>Use it for</th></tr></thead>
     <tbody>
       <tr><td>FIPS 203</td><td><strong>ML-KEM</strong> (was Kyber)</td><td>RSA encryption, ECDH, DH</td><td>Key establishment. ML-KEM-768 is the common default.</td></tr>
@@ -35,9 +37,12 @@
     </tbody>
   </table>
   <p>Symmetric crypto and hashes are only weakened (Grover's algorithm), not broken: move to <strong>AES-256</strong> and <strong>SHA-256 or stronger</strong>.</p>
-
-  <h2>The order of work</h2>
-  <ol class="steps">
+  </div>
+</section>
+<section>
+  <div class="sec-head"><h2 class="h2">The order of work</h2></div>
+  <div class="pqc-prose">
+<ol class="pqc-steps">
     <li><strong>Inventory.</strong> Find every place public-key crypto is used: code, TLS termination, VPNs, SSH, certificates, cloud KMS keys, HSMs, and vendor products. Produce a Cryptographic Bill of Materials (CBOM). <a href="./">The scanner</a> does the code and config part; vendors need a questionnaire.</li>
     <li><strong>Prioritise by data lifetime.</strong> Rank key exchange and encryption that protect long-lived data first (harvest now, decrypt later). Internet-facing TLS and service-to-service traffic carrying sensitive data come before signatures.</li>
     <li><strong>Turn on hybrid TLS.</strong> The highest-leverage change is usually configuration, not code: enable the hybrid <code>X25519MLKEM768</code> key exchange on load balancers, CDNs, reverse proxies and service meshes. It combines classical and post-quantum crypto, so it's never weaker than today. Requires TLS 1.3 and OpenSSL 3.5+, BoringSSL, AWS-LC or Go 1.24+.</li>
@@ -46,9 +51,12 @@
     <li><strong>Plan PKI and signatures.</strong> Signatures need every verifier to upgrade. Start with internal PKI (mTLS, code signing, firmware), track WebPKI and JOSE/JWT standardisation, and plan dual or composite signatures for the transition.</li>
     <li><strong>Gate regressions in CI.</strong> Fail builds on <em>new</em> quantum-vulnerable crypto with a baseline, so the inventory only shrinks: <code>qscan . --fail-on P1 --baseline cbom.json</code>, with SARIF uploaded to code scanning.</li>
   </ol>
-
-  <h2>Where the replacements ship today</h2>
-  <table>
+  </div>
+</section>
+<section>
+  <div class="sec-head"><h2 class="h2">Where the replacements ship today</h2></div>
+  <div class="pqc-prose">
+<table class="pqc-table">
     <thead><tr><th>Platform</th><th>ML-KEM / ML-DSA support</th></tr></thead>
     <tbody>
       <tr><td>OpenSSL</td><td>3.5+ natively (ML-KEM, ML-DSA, SLH-DSA, hybrid TLS groups); earlier 3.x via oqs-provider</td></tr>
@@ -61,14 +69,19 @@
       <tr><td>AWS KMS</td><td>ML-DSA signing keys (<code>ML_DSA_44/65/87</code>)</td></tr>
     </tbody>
   </table>
-  <p class="muted">Library support moves quickly. Check current release notes before pinning versions.</p>
-
-  <h2>Start with an inventory</h2>
-  <p><a class="btn primary" href="./">Scan a project in your browser</a> &nbsp; or run the CLI in CI:</p>
+  <p class="pqc-label">Library support moves quickly. Check current release notes before pinning versions.</p>
+  </div>
+</section>
+<section>
+  <div class="sec-head"><h2 class="h2">Start with an inventory</h2></div>
+  <div class="pqc-prose">
+<p><a class="btn green lg" href="./">Scan a project in your browser</a></p><p>Or run the command-line tool in CI:</p>
   <pre>pip install git+https://github.com/mplusm/pqc-migrator
 qscan /path/to/repo --out qscan-out --fail-on P1</pre>
-</main>
+  </div>
+</section>
 
-<footer><div class="wrap">General guidance, not a compliance assessment. &copy; thinkingdbx</div></footer>
+<!--#FOOTER-->
+<script src="/nav-mobile.js?v=20261006" defer></script>
 </body>
 </html>

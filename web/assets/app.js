@@ -121,7 +121,7 @@
     $("tiles").innerHTML = [
       ["Quantum-vulnerable usages", s.total_findings, `in ${s.files_affected} files`],
       ["Critical (P1)", p1, "fix first"],
-      ["Harvest-now, decrypt-later", s.hndl_exposed, "key exchange, encryption, TLS"],
+      ["Harvest-now risk", s.hndl_exposed, "decrypt-later exposure: key exchange, encryption, TLS"],
       ["Already post-quantum", s.pqc_assets_found, "ML-KEM / ML-DSA / SLH-DSA"],
     ].map(([l, v, sub]) => `<div class="tile"><div class="label">${esc(l)}</div><div class="value">${v.toLocaleString()}</div><div class="sub">${esc(sub)}</div></div>`).join("");
 
@@ -147,7 +147,58 @@
         <p class="muted" style="font-size:13px">${fs.length} location${fs.length > 1 ? "s" : ""}: ${fs.slice(0, 6).map((f) => `<code>${esc(f.file)}:${f.line}</code>`).join(", ")}${fs.length > 6 ? " …" : ""}</p></div>`;
     }).join("") || `<p class="muted">Nothing to fix.</p>`;
     window.scrollTo(0, 0);
+    aiInit();
   }
+
+  // ---------- Optional AI review (server-side proxy holds the key) ----------
+  const VERDICT = { true_positive: ["Confirmed", "v-yes"], false_positive: ["Likely false positive", "v-no"], needs_human: ["Needs a human", "v-maybe"] };
+  function verdictTag(f) {
+    if (!f.triage) return "";
+    const [label, cls] = VERDICT[f.triage.verdict] || ["Reviewed", "v-maybe"];
+    return ` <span class="tag ${cls}" title="AI review">AI: ${label}</span>`;
+  }
+  async function aiInit() {
+    const btn = $("aiRun"), st = $("aiStatus");
+    const n = Object.keys(result.windows || {}).length;
+    btn.disabled = true;
+    if (!n) { st.textContent = "No critical or high findings to review."; return; }
+    st.textContent = "Checking AI service…";
+    try {
+      const r = await fetch("api/health", { cache: "no-store" });
+      const ok = r.ok && (await r.json()).ok;
+      if (!ok) throw new Error();
+      btn.disabled = false;
+      st.textContent = `${n} finding${n > 1 ? "s" : ""} will be reviewed.`;
+    } catch { st.textContent = "AI review is temporarily unavailable. Your scan results are complete without it."; }
+  }
+  $("aiRun").onclick = async () => {
+    const btn = $("aiRun"), st = $("aiStatus");
+    const byFp = new Map(result.cbom.qscan.findings.map((f) => [f.fingerprint, f]));
+    const todo = Object.entries(result.windows).filter(([fp]) => byFp.has(fp) && !byFp.get(fp).triage);
+    btn.disabled = true;
+    let done = 0, failed = 0;
+    for (const [fp, code] of todo) {
+      const f = byFp.get(fp);
+      st.textContent = `Reviewing ${done + failed + 1} of ${todo.length}: ${f.file}:${f.line}`;
+      try {
+        const r = await fetch("api/triage", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rule_id: f.rule_id, algorithm: f.algorithm, role: f.role, threat: f.threat, file: f.file, line: f.line,
+                                 replacement: f.replacement, plan: f.playbook.plan, library: f.playbook.library || "", code }) });
+        const data = await r.json().catch(() => ({}));
+        if (r.status === 429) { st.textContent = "Rate limit reached. Wait a minute and press the button again to continue."; btn.disabled = false; drawRows(); return; }
+        if (!r.ok || !data.ok) throw new Error(data.error || r.status);
+        f.triage = data.triage;
+        if (f.triage.verdict === "false_positive") { f.priority = "P3"; f.score = Math.min(f.score, 20); }
+        done++;
+      } catch (e) {
+        failed++;
+        if (failed >= 3 && !done) { st.textContent = "AI review is unavailable right now. Try again later."; btn.disabled = false; return; }
+      }
+      drawRows();
+    }
+    st.textContent = `AI reviewed ${done} finding${done === 1 ? "" : "s"}${failed ? `, ${failed} could not be reviewed` : ""}. Verdicts are in the table and the CBOM download.`;
+    btn.disabled = failed === 0;
+  };
 
   function drawRows() {
     const pri = $("fPri").value, role = $("fRole").value, q = $("fText").value.toLowerCase();
@@ -157,7 +208,7 @@
     $("rows").innerHTML = rows.map((f, i) => `
       <tr class="row" data-i="${i}" tabindex="0" aria-expanded="false">
         <td class="sev"><i class="c-${f.priority}"></i>${f.priority === "INFO" ? "PQC" : f.priority} <span class="muted" style="font-weight:400">${PRI[f.priority]}</span></td>
-        <td>${esc(f.algorithm)}${f.hndl ? ' <span class="tag" title="Harvest now, decrypt later">HNDL</span>' : ""}</td>
+        <td>${esc(f.algorithm)}${f.hndl ? ' <span class="tag" title="Harvest now, decrypt later">HNDL</span>' : ""}${verdictTag(f)}</td>
         <td>${esc(f.role)}</td>
         <td class="loc">${esc(f.file)}:${f.line}</td>
         <td>${esc(f.replacement)}</td>
@@ -166,6 +217,9 @@
         <pre>${esc(f.context)}</pre>
         ${f.notes.length ? `<p class="muted">${f.notes.map(esc).join(" ")}</p>` : ""}
         <p><strong>Plan:</strong> ${esc(f.playbook.plan)}${f.playbook.library ? ` <strong>Use:</strong> ${esc(f.playbook.library)}` : ""}</p>
+        ${f.triage ? `<div class="ai"><p><strong>AI review:</strong> ${esc(f.triage.rationale)}${f.triage.data_lifetime ? ` <span class="tag">data lifetime: ${esc(f.triage.data_lifetime.replace(/_/g, " "))}</span>` : ""}</p>
+          ${f.triage.migration_plan ? `<p>${esc(f.triage.migration_plan)}</p>` : ""}
+          ${f.triage.patch ? `<p class="muted" style="font-size:13px">Draft patch. Review before applying:</p><pre>${esc(f.triage.patch)}</pre>` : ""}</div>` : ""}
       </td></tr>`).join("") || `<tr><td colspan="5" class="muted">No findings match the filter.</td></tr>`;
   }
   $("rows").addEventListener("click", (e) => toggle(e.target.closest("tr.row")));

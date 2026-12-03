@@ -21,9 +21,26 @@ from qscan.scan import scan
 from qscan.report import cbom, sarif, markdown
 from qscan.rules import RULES
 
+import os, re
+_PEM = re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----)(.*?)(-----END [A-Z ]*PRIVATE KEY-----)", re.S)
+
+def _windows(root, findings, radius=25, limit=25):
+    # Code windows for the optional AI review: P1/P2 only, never key material.
+    out, cache = {}, {}
+    for f in findings:
+        if len(out) >= limit or f.priority not in ("P1", "P2") or f.rule_id.startswith("pem."):
+            continue
+        if f.file not in cache:
+            text = open(os.path.join(root, f.file), errors="replace").read()
+            cache[f.file] = _PEM.sub(r"\\1\\n[REDACTED]\\n\\3", text).splitlines()
+        lines = cache[f.file]
+        lo, hi = max(0, f.line - 1 - radius), min(len(lines), f.line + radius)
+        out[f.fingerprint] = "\\n".join(f"{n + 1:>5} | {lines[n]}" for n in range(lo, hi))[:8000]
+    return out
+
 def run(root, name):
     f = scan(root)
-    return json.dumps({"cbom": cbom(f, name), "sarif": sarif(f), "markdown": markdown(f, name)})
+    return json.dumps({"cbom": cbom(f, name), "sarif": sarif(f), "markdown": markdown(f, name), "windows": _windows(root, f)})
 `);
   return py;
 }

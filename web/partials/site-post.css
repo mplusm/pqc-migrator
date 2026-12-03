@@ -1,0 +1,6 @@
+
+/* Logo mark >_ (an SVG mask over the background) cycles through the brand colours, never black. */
+html body a.logo.logo.logo .mk{background:linear-gradient(90deg,#22c55e,#06b6d4,#8b5cf6,#ec4899,#f59e0b,#22c55e);background-size:300% 100%;animation:logoHue 7s linear infinite}
+html body a.logo.logo.logo:hover .mk{animation-duration:1.8s}
+@keyframes logoHue{from{background-position:0% 50%}to{background-position:150% 50%}}
+@media(prefers-reduced-motion:reduce){html body a.logo.logo.logo .mk{animation:none}}
