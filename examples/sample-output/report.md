@@ -3,7 +3,7 @@
 - **25** quantum-vulnerable usages in **10** files
 - **13** exposed to *harvest-now, decrypt-later* (key exchange / encryption / TLS)
 - **2** post-quantum usages already present
-- By priority: P1: 12, P2: 12, P3: 1
+- By priority: P2: 12, P1: 12, P3: 1
 
 Migration targets: **ML-KEM** (FIPS 203) for key establishment, **ML-DSA** (FIPS 204) / **SLH-DSA** (FIPS 205) for signatures, hybrid X25519MLKEM768 for TLS.
 

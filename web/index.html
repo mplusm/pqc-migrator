@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Scanner: find quantum-vulnerable cryptography | thinkingdbx</title>
+<meta name="description" content="Free, private post-quantum cryptography inventory. Scan a codebase in your browser for RSA, ECC and Diffie-Hellman, get a CBOM, SARIF and a migration plan to ML-KEM and ML-DSA. Your code never leaves your machine.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">PQC Scanner <span>by thinkingdbx</span></a>
+  <nav><a href="./" aria-current="page">Scanner</a><a href="guide.html">Migration guide</a><a href="https://github.com/mplusm/pqc-migrator">CLI</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div id="intro">
+    <div class="hero">
+      <div class="pill">NIST FIPS 203 / 204 / 205 &middot; free &middot; runs locally</div>
+      <h1>Find the cryptography a quantum computer will break.</h1>
+      <p class="lead">The U.S. government and the major cloud and AI companies are urging organizations to move to NIST's post-quantum standards as soon as possible. Step one is knowing where RSA, elliptic-curve and Diffie-Hellman crypto live in your code. Scan a repository and get a prioritised inventory and a migration plan in seconds.</p>
+    </div>
+
+    <div class="drop" id="drop">
+      <h2>Drop a project folder or .zip here</h2>
+      <p>Source code, configs, Terraform, certificates. Python, JS/TS, Java, Go, C/C++, .NET, nginx and more.</p>
+      <div class="btns">
+        <button class="primary" id="pickDir" disabled>Choose folder</button>
+        <button id="pickZip" disabled>Choose .zip</button>
+        <button id="sample" disabled>Try a sample project</button>
+      </div>
+      <input type="file" id="dirInput" webkitdirectory multiple hidden>
+      <input type="file" id="zipInput" accept=".zip,application/zip" hidden>
+      <div class="privacy">&#128274; <span><strong>Your code never leaves this browser.</strong> The scanner runs locally in WebAssembly. Files are read into memory and never uploaded.</span></div>
+      <div class="status" id="status" role="status" aria-live="polite">Loading scanner&hellip;</div>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><h3>1. Inventory</h3><p>45 detection rules across languages, TLS configs, cloud KMS, IaC, SSH and X.509 certificates. Already-migrated ML-KEM / ML-DSA usage is credited.</p></div>
+      <div class="card"><h3>2. Prioritise</h3><p>Key exchange and encryption come first: traffic recorded today can be decrypted later (<em>harvest now, decrypt later</em>). Test code is down-ranked.</p></div>
+      <div class="card"><h3>3. Plan the fix</h3><p>Per-ecosystem playbooks naming the library that ships the replacement, plus a CycloneDX CBOM and SARIF for code scanning in CI.</p></div>
+    </div>
+  </div>
+
+  <div id="results" class="hidden">
+    <section>
+      <div class="toolbar" style="justify-content:space-between">
+        <h2 style="margin:0" id="resTitle">Results</h2>
+        <div class="downloads">
+          <button id="dlCbom">CBOM (.json)</button><button id="dlSarif">SARIF</button><button id="dlMd">Report (.md)</button>
+          <button id="print">Print / PDF</button><button class="primary" id="again">Scan another</button>
+        </div>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:17px;margin:0">Findings by priority</h2>
+      <div class="pbar" id="pbar" role="img"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section>
+      <h2>Findings</h2>
+      <div class="toolbar">
+        <select id="fPri" aria-label="Priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option><option value="INFO">Already PQC</option></select>
+        <select id="fRole" aria-label="Role"><option value="">All roles</option></select>
+        <input id="fText" type="search" placeholder="Filter by file, algorithm, rule&hellip;" aria-label="Filter">
+      </div>
+      <table>
+        <thead><tr><th>Priority</th><th>Algorithm</th><th>Role</th><th>Location</th><th>Migrate to</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="muted" style="font-size:13px">Click a row for the code context and the fix playbook.</p>
+    </section>
+
+    <section>
+      <h2>Fix playbooks</h2>
+      <div id="playbooks"></div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap">
+  Pattern-based detection: review findings before acting. Crypto reached only through wrappers or library defaults can be missed. Open-source CLI and GitHub-ready SARIF: <a href="https://github.com/mplusm/pqc-migrator">pqc-migrator</a>. &copy; thinkingdbx
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

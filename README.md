@@ -42,3 +42,16 @@ The model only adds information. False positives are downgraded to P3, and long-
 harvest-now-decrypt-later path is bumped to the top. Private-key findings are never sent, and PEM bodies are redacted.
 
 See `examples/sample-repo` and `examples/sample-output`.
+
+## Web version
+
+`web/` is a static site that runs this same Python package in the visitor's browser (Pyodide / WebAssembly),
+so code is never uploaded. It includes a results dashboard with CBOM/SARIF/Markdown downloads and a migration guide.
+Build it with `python3 scripts/build_web.py`. To host it at thinkingdbx.com/pqc, see [DEPLOY.md](DEPLOY.md).
+
+## Install as a command
+
+```bash
+pip install git+https://github.com/mplusm/pqc-migrator
+qscan /path/to/repo --out qscan-out
+```

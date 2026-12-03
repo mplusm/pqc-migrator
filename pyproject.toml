@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qscan-pqc"
+version = "0.2.0"
+description = "Post-quantum cryptography inventory and migration helper: finds RSA/ECC/DH usage, emits CBOM, SARIF and fix playbooks"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["post-quantum", "pqc", "cryptography", "ml-kem", "ml-dsa", "cbom", "sarif", "security"]
+
+[project.scripts]
+qscan = "qscan.__main__:main"
+
+[tool.setuptools]
+packages = ["qscan"]

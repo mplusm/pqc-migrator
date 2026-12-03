@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-quantum cryptography migration guide | thinkingdbx</title>
+<meta name="description" content="A practical guide to migrating to NIST post-quantum cryptography: inventory, prioritise harvest-now-decrypt-later risk, hybrid TLS, ML-KEM and ML-DSA by language and platform.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">PQC Scanner <span>by thinkingdbx</span></a>
+  <nav><a href="./">Scanner</a><a href="guide.html" aria-current="page">Migration guide</a><a href="https://github.com/mplusm/pqc-migrator">CLI</a></nav>
+</div></header>
+
+<main class="wrap prose">
+  <div class="hero">
+    <div class="pill">Updated December 2026</div>
+    <h1>Migrating to post-quantum cryptography</h1>
+    <p class="lead">A large enough quantum computer breaks RSA, elliptic-curve cryptography and Diffie-Hellman outright. NIST published replacements in 2024, and the U.S. government is urging organizations to migrate as soon as possible. This is the practical order of work.</p>
+  </div>
+
+  <h2>Why now, if quantum computers aren't here yet</h2>
+  <p><strong>Harvest now, decrypt later.</strong> An attacker can record encrypted traffic today and decrypt it once a capable quantum computer exists. Anything that must stay secret for years (health records, financial data, trade secrets, government data) is already exposed if it travels over classical key exchange. Signatures are less urgent, because a forged signature only matters once the attack is possible, but the systems that verify signatures (PKI, firmware, devices) take the longest to replace.</p>
+  <p>NIST's transition plan (IR 8547, in draft) proposes deprecating quantum-vulnerable public-key algorithms after 2030 and disallowing them after 2035. Large migrations take years, so the inventory should start now.</p>
+
+  <h2>The standards</h2>
+  <table>
+    <thead><tr><th>Standard</th><th>Algorithm</th><th>Replaces</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td>FIPS 203</td><td><strong>ML-KEM</strong> (was Kyber)</td><td>RSA encryption, ECDH, DH</td><td>Key establishment. ML-KEM-768 is the common default.</td></tr>
+      <tr><td>FIPS 204</td><td><strong>ML-DSA</strong> (was Dilithium)</td><td>RSA, ECDSA, EdDSA signatures</td><td>General-purpose signatures. ML-DSA-65 is a common default.</td></tr>
+      <tr><td>FIPS 205</td><td><strong>SLH-DSA</strong> (was SPHINCS+)</td><td>Long-lived signatures</td><td>Root keys and firmware signing where conservative, hash-based security matters more than size.</td></tr>
+    </tbody>
+  </table>
+  <p>Symmetric crypto and hashes are only weakened (Grover's algorithm), not broken: move to <strong>AES-256</strong> and <strong>SHA-256 or stronger</strong>.</p>
+
+  <h2>The order of work</h2>
+  <ol class="steps">
+    <li><strong>Inventory.</strong> Find every place public-key crypto is used: code, TLS termination, VPNs, SSH, certificates, cloud KMS keys, HSMs, and vendor products. Produce a Cryptographic Bill of Materials (CBOM). <a href="./">The scanner</a> does the code and config part; vendors need a questionnaire.</li>
+    <li><strong>Prioritise by data lifetime.</strong> Rank key exchange and encryption that protect long-lived data first (harvest now, decrypt later). Internet-facing TLS and service-to-service traffic carrying sensitive data come before signatures.</li>
+    <li><strong>Turn on hybrid TLS.</strong> The highest-leverage change is usually configuration, not code: enable the hybrid <code>X25519MLKEM768</code> key exchange on load balancers, CDNs, reverse proxies and service meshes. It combines classical and post-quantum crypto, so it's never weaker than today. Requires TLS 1.3 and OpenSSL 3.5+, BoringSSL, AWS-LC or Go 1.24+.</li>
+    <li><strong>Make crypto agile.</strong> Move algorithm choices out of code and into configuration or a single internal crypto library, so the next change is a config flip, not a rewrite.</li>
+    <li><strong>Migrate application crypto.</strong> Replace custom RSA/ECDH key exchange with ML-KEM (often hybrid with X25519), and RSA encryption with an ML-KEM plus AES-256-GCM construction.</li>
+    <li><strong>Plan PKI and signatures.</strong> Signatures need every verifier to upgrade. Start with internal PKI (mTLS, code signing, firmware), track WebPKI and JOSE/JWT standardisation, and plan dual or composite signatures for the transition.</li>
+    <li><strong>Gate regressions in CI.</strong> Fail builds on <em>new</em> quantum-vulnerable crypto with a baseline, so the inventory only shrinks: <code>qscan . --fail-on P1 --baseline cbom.json</code>, with SARIF uploaded to code scanning.</li>
+  </ol>
+
+  <h2>Where the replacements ship today</h2>
+  <table>
+    <thead><tr><th>Platform</th><th>ML-KEM / ML-DSA support</th></tr></thead>
+    <tbody>
+      <tr><td>OpenSSL</td><td>3.5+ natively (ML-KEM, ML-DSA, SLH-DSA, hybrid TLS groups); earlier 3.x via oqs-provider</td></tr>
+      <tr><td>Go</td><td>1.24+: <code>crypto/mlkem</code> and hybrid TLS by default; ML-DSA via cloudflare/circl</td></tr>
+      <tr><td>Java</td><td>JDK 24+: ML-KEM (JEP 496) and ML-DSA (JEP 497); Bouncy Castle on older JDKs</td></tr>
+      <tr><td>.NET</td><td>.NET 10: <code>MLKem</code>, <code>MLDsa</code> (needs platform crypto support)</td></tr>
+      <tr><td>Python</td><td>liboqs-python; pyca/cryptography when built against a PQC-capable backend</td></tr>
+      <tr><td>JavaScript</td><td>@noble/post-quantum; Node.js built-ins in recent releases</td></tr>
+      <tr><td>SSH</td><td>OpenSSH 9.9+ <code>mlkem768x25519-sha256</code> key exchange (default in OpenSSH 10)</td></tr>
+      <tr><td>AWS KMS</td><td>ML-DSA signing keys (<code>ML_DSA_44/65/87</code>)</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Library support moves quickly. Check current release notes before pinning versions.</p>
+
+  <h2>Start with an inventory</h2>
+  <p><a class="btn primary" href="./">Scan a project in your browser</a> &nbsp; or run the CLI in CI:</p>
+  <pre>pip install git+https://github.com/mplusm/pqc-migrator
+qscan /path/to/repo --out qscan-out --fail-on P1</pre>
+</main>
+
+<footer><div class="wrap">General guidance, not a compliance assessment. &copy; thinkingdbx</div></footer>
+</body>
+</html>

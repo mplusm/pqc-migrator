@@ -68,7 +68,7 @@ CONF = (".conf", ".cfg", ".ini", ".yml", ".yaml", ".toml", ".json", ".tf", ".hcl
 
 
 def r(id, alg, role, threat, regex, exts=(), note="", flags=0):
-    return Rule(id, alg, role, threat, re.compile(regex, flags), exts, note, hndl=role in (KEX, PKE, TLS))
+    return Rule(id, alg, role, threat, re.compile(regex, flags), exts, note, hndl=role in (KEX, PKE, TLS) and threat != PQC)
 
 
 RULES: list[Rule] = [

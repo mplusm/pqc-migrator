@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:89146b73-e174-458f-b386-acb7780efed1",
+  "serialNumber": "urn:uuid:4472d6a6-475b-4419-b068-25ec2a3c6d40",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T20:48:27.337784+00:00",
+    "timestamp": "2026-12-03T20:56:24.976797+00:00",
     "tools": [
       {
         "name": "qscan",
@@ -615,38 +615,38 @@
       "pqc_assets_found": 2,
       "files_affected": 10,
       "by_priority": {
-        "P1": 12,
         "P2": 12,
+        "P1": 12,
         "P3": 1
       },
       "by_role": {
         "public-key-encryption": 7,
-        "key-material": 5,
         "signature": 5,
+        "key-material": 5,
         "key-exchange": 3,
         "tls-config": 3,
         "hash": 2
       },
       "by_algorithm": {
-        "ECDH": 3,
         "RSA": 3,
-        "ECC": 2,
+        "ECDH": 3,
         "MD5/SHA-1": 2,
+        "ECC": 2,
+        "TLS curves (classical only)": 1,
+        "SSH keys": 1,
         "X.509 certificate (rsaEncryption 2048-bit, expires Dec  3 20:40:44 2027 GMT)": 1,
-        "TLS 1.0/1.1": 1,
-        "RSA/EC (openssl CLI)": 1,
+        "RSA encryption": 1,
+        "RSA/ECDSA (Terraform tls_private_key)": 1,
         "Private Key (algorithm not in header)": 1,
         "RSA/ECC (AWS KMS key spec)": 1,
-        "RSA/ECDSA/ECDH (WebCrypto)": 1,
-        "TLS groups (nginx)": 1,
         "RSA/EC/DH": 1,
-        "RSA encryption": 1,
-        "RSA/ECDSA JWT": 1,
+        "TLS 1.0/1.1": 1,
+        "TLS groups (nginx)": 1,
         "RSA/EC/DSA/DH": 1,
+        "RSA/EC (openssl CLI)": 1,
+        "RSA/ECDSA JWT": 1,
         "RSA/ECDSA signature": 1,
-        "RSA/ECDSA (Terraform tls_private_key)": 1,
-        "TLS curves (classical only)": 1,
-        "SSH keys": 1
+        "RSA/ECDSA/ECDH (WebCrypto)": 1
       },
       "hndl_exposed": 13
     },
@@ -1214,7 +1214,7 @@
         "match": "ML-KEM-768",
         "context": "    2 | \n    3 | import \"crypto/mlkem\"\n    4 | \n    5 | // Already migrated: ML-KEM-768 for the internal key-wrap channel\n    6 | func NewKEM() (*mlkem.DecapsulationKey768, error) { return mlkem.GenerateKey768() }",
         "replacement": "Already post-quantum - verify parameters and hybrid mode",
-        "hndl": true,
+        "hndl": false,
         "score": 0,
         "priority": "INFO",
         "fingerprint": "d688c9dec1d25bfe",
@@ -1235,7 +1235,7 @@
         "match": "mlkem.GenerateKey768",
         "context": "    3 | import \"crypto/mlkem\"\n    4 | \n    5 | // Already migrated: ML-KEM-768 for the internal key-wrap channel\n    6 | func NewKEM() (*mlkem.DecapsulationKey768, error) { return mlkem.GenerateKey768() }",
         "replacement": "Already post-quantum - verify parameters and hybrid mode",
-        "hndl": true,
+        "hndl": false,
         "score": 0,
         "priority": "INFO",
         "fingerprint": "3133694ba3fa0793",
