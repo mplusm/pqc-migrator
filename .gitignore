@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+qscan-out/
+.DS_Store

@@ -1,0 +1,1081 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "qscan",
+          "version": "0.1.0",
+          "informationUri": "https://csrc.nist.gov/projects/post-quantum-cryptography",
+          "rules": [
+            {
+              "id": "conf.ssl.protocols.old",
+              "name": "conf_ssl_protocols_old",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: TLS 1.0/1.1"
+              },
+              "help": {
+                "text": "Migrate to: Enable hybrid X25519MLKEM768 key exchange; TLS 1.3 only. Disable TLS 1.0/1.1 (hybrid PQ key exchange requires TLS 1.3)."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "classical"
+                ]
+              }
+            },
+            {
+              "id": "conf.nginx.curve",
+              "name": "conf_nginx_curve",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: TLS groups (nginx)"
+              },
+              "help": {
+                "text": "Migrate to: Enable hybrid X25519MLKEM768 key exchange; TLS 1.3 only. Build nginx against OpenSSL 3.5+ (or BoringSSL/AWS-LC) and put the hybrid group first."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "go.tls.curves",
+              "name": "go_tls_curves",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: TLS curves (classical only)"
+              },
+              "help": {
+                "text": "Migrate to: Enable hybrid X25519MLKEM768 key exchange; TLS 1.3 only. Add tls.X25519MLKEM768 first in CurvePreferences (or leave it nil: Go 1.24+ enables the hybrid by default)."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "py.rsa.generate",
+              "name": "py_rsa_generate",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption. Key establishment: replace RSA/ECDH/DH with ML-KEM-768 (hybrid with X25519 for interop). Signatures: ML-DSA-65. Wrap algorithm choice behind a config value so it can change again."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "py.ecdh",
+              "name": "py_ecdh",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: ECDH"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 (FIPS 203); for TLS use hybrid X25519MLKEM768. Key establishment: replace RSA/ECDH/DH with ML-KEM-768 (hybrid with X25519 for interop). Signatures: ML-DSA-65. Wrap algorithm choice behind a config value so it can change again."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "js.generateKeyPair",
+              "name": "js_generateKeyPair",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/EC/DH"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption. Replace RSA/ECDH key agreement with ML-KEM-768 (hybrid with X25519). Use ML-DSA-65 for signatures."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "js.ecdh",
+              "name": "js_ecdh",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: ECDH"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 (FIPS 203); for TLS use hybrid X25519MLKEM768. Replace RSA/ECDH key agreement with ML-KEM-768 (hybrid with X25519). Use ML-DSA-65 for signatures."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "js.webcrypto",
+              "name": "js_webcrypto",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/ECDSA/ECDH (WebCrypto)"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption. Browser WebCrypto has no standard ML-KEM/ML-DSA yet; use a vetted JS/WASM library and keep the classical algorithm in a hybrid."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "go.rsa",
+              "name": "go_rsa",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption. Go 1.24+ has crypto/mlkem in the standard library. Use ML-KEM-768 for key establishment; for signatures use an ML-DSA implementation such as cloudflare/circl."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "go.ecdh",
+              "name": "go_ecdh",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: ECDH"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 (FIPS 203); for TLS use hybrid X25519MLKEM768. Go 1.24+ has crypto/mlkem in the standard library. Use ML-KEM-768 for key establishment; for signatures use an ML-DSA implementation such as cloudflare/circl."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "java.kpg",
+              "name": "java_kpg",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/EC/DSA/DH"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption. JDK 24+ ships ML-KEM (JEP 496) and ML-DSA (JEP 497). Swap the algorithm string and move to the KEM API for key establishment."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "java.cipher.rsa",
+              "name": "java_cipher_rsa",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA encryption"
+              },
+              "help": {
+                "text": "Migrate to: ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption. JDK 24+ ships ML-KEM (JEP 496) and ML-DSA (JEP 497). Swap the algorithm string and move to the KEM API for key establishment."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "pem.certificate",
+              "name": "pem_certificate",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: X.509 certificate (rsaEncryption 2048-bit, expires Dec  3 20:40:44 2027 GMT)"
+              },
+              "help": {
+                "text": "Migrate to: Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation. Inventory owner, purpose and expiry. Re-issue as ML-DSA or hybrid at the next rotation. Private keys in source control must be rotated now and removed from history."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "pem.private",
+              "name": "pem_private",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: Private Key (algorithm not in header)"
+              },
+              "help": {
+                "text": "Migrate to: Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation. Inventory owner, purpose and expiry. Re-issue as ML-DSA or hybrid at the next rotation. Private keys in source control must be rotated now and removed from history."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "cli.openssl",
+              "name": "cli_openssl",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/EC (openssl CLI)"
+              },
+              "help": {
+                "text": "Migrate to: Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation. With OpenSSL 3.5+: generate PQ keys with genpkey."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "aws.kms.spec",
+              "name": "aws_kms_spec",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/ECC (AWS KMS key spec)"
+              },
+              "help": {
+                "text": "Migrate to: Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation. For signing keys, AWS KMS supports ML_DSA_44/65/87 key specs; create a new key and rotate verifiers. For encryption, use symmetric KMS keys (AES-256) with envelope encryption."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "tf.tls_private_key",
+              "name": "tf_tls_private_key",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/ECDSA (Terraform tls_private_key)"
+              },
+              "help": {
+                "text": "Migrate to: Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation. The hashicorp/tls provider has no PQ algorithms; generate PQ/hybrid keys in your PKI/KMS instead and reference them."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "cli.sshkeygen",
+              "name": "cli_sshkeygen",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: SSH keys"
+              },
+              "help": {
+                "text": "Migrate to: ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition. No standardized PQ SSH signature keys yet; prioritise PQ key exchange (mlkem768x25519-sha256, OpenSSH 9.9+/10 default). Ed25519 is the best classical choice meanwhile."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "jose.alg",
+              "name": "jose_alg",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/ECDSA JWT"
+              },
+              "help": {
+                "text": "Migrate to: ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition. JOSE/COSE registrations for ML-DSA are still being finalised at the IETF; make the JWT alg configurable, inventory every verifier, and plan dual-signing."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "py.ec.generate",
+              "name": "py_ec_generate",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: ECC"
+              },
+              "help": {
+                "text": "Migrate to: ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition. Key establishment: replace RSA/ECDH/DH with ML-KEM-768 (hybrid with X25519 for interop). Signatures: ML-DSA-65. Wrap algorithm choice behind a config value so it can change again."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "py.ec.curve",
+              "name": "py_ec_curve",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: ECC"
+              },
+              "help": {
+                "text": "Migrate to: ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition. Key establishment: replace RSA/ECDH/DH with ML-KEM-768 (hybrid with X25519 for interop). Signatures: ML-DSA-65. Wrap algorithm choice behind a config value so it can change again."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "java.sig",
+              "name": "java_sig",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: RSA/ECDSA signature"
+              },
+              "help": {
+                "text": "Migrate to: ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition. JDK 24+ ships ML-KEM (JEP 496) and ML-DSA (JEP 497). Swap the algorithm string and move to the KEM API for key establishment."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "shor"
+                ]
+              }
+            },
+            {
+              "id": "py.hash.weak",
+              "name": "py_hash_weak",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: MD5/SHA-1"
+              },
+              "help": {
+                "text": "Migrate to: SHA-256 or stronger (SHA-384 / SHA3-384 for long-term integrity). Replace MD5/SHA-1 with hashlib.sha256 (or sha384 for long-term integrity)."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "classical"
+                ]
+              }
+            },
+            {
+              "id": "js.hash.weak",
+              "name": "js_hash_weak",
+              "shortDescription": {
+                "text": "Quantum-vulnerable crypto: MD5/SHA-1"
+              },
+              "help": {
+                "text": "Migrate to: SHA-256 or stronger (SHA-384 / SHA3-384 for long-term integrity). Use createHash('sha256')."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "classical"
+                ]
+              }
+            },
+            {
+              "id": "pqc.mlkem",
+              "name": "pqc_mlkem",
+              "shortDescription": {
+                "text": "PQC in use: ML-KEM / Kyber"
+              },
+              "help": {
+                "text": "Migrate to: Already post-quantum - verify parameters and hybrid mode. Replace with the NIST PQC equivalent."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "pqc"
+                ]
+              }
+            },
+            {
+              "id": "pqc.go.mlkem",
+              "name": "pqc_go_mlkem",
+              "shortDescription": {
+                "text": "PQC in use: ML-KEM (Go crypto/mlkem)"
+              },
+              "help": {
+                "text": "Migrate to: Already post-quantum - verify parameters and hybrid mode. Replace with the NIST PQC equivalent."
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum",
+                  "pqc"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "conf.ssl.protocols.old",
+          "level": "error",
+          "message": {
+            "text": "TLS 1.0/1.1 (tls-config, classical) -> Enable hybrid X25519MLKEM768 key exchange; TLS 1.3 only"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/nginx.conf"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "57e13789d7d77096"
+          }
+        },
+        {
+          "ruleId": "conf.nginx.curve",
+          "level": "error",
+          "message": {
+            "text": "TLS groups (nginx) (tls-config, shor) -> Enable hybrid X25519MLKEM768 key exchange; TLS 1.3 only"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/nginx.conf"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "2cb400d5d72c2b9a"
+          }
+        },
+        {
+          "ruleId": "go.tls.curves",
+          "level": "error",
+          "message": {
+            "text": "TLS curves (classical only) (tls-config, shor) -> Enable hybrid X25519MLKEM768 key exchange; TLS 1.3 only"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/server.go"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "2b413f5549073586"
+          }
+        },
+        {
+          "ruleId": "py.rsa.generate",
+          "level": "error",
+          "message": {
+            "text": "RSA (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/api/auth.py"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "69038f8031460eb0"
+          }
+        },
+        {
+          "ruleId": "py.ecdh",
+          "level": "error",
+          "message": {
+            "text": "ECDH (key-exchange, shor) -> ML-KEM-768 (FIPS 203); for TLS use hybrid X25519MLKEM768"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/api/auth.py"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "cd62d7f737e6a7f7"
+          }
+        },
+        {
+          "ruleId": "js.generateKeyPair",
+          "level": "error",
+          "message": {
+            "text": "RSA/EC/DH (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/client.ts"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "ba21530b5e7e50fb"
+          }
+        },
+        {
+          "ruleId": "js.ecdh",
+          "level": "error",
+          "message": {
+            "text": "ECDH (key-exchange, shor) -> ML-KEM-768 (FIPS 203); for TLS use hybrid X25519MLKEM768"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/client.ts"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "e420cdcaead9b95f"
+          }
+        },
+        {
+          "ruleId": "js.webcrypto",
+          "level": "error",
+          "message": {
+            "text": "RSA/ECDSA/ECDH (WebCrypto) (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/client.ts"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "cb00b32146869ce6"
+          }
+        },
+        {
+          "ruleId": "go.rsa",
+          "level": "error",
+          "message": {
+            "text": "RSA (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/server.go"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "ee88c54fb4c5e227"
+          }
+        },
+        {
+          "ruleId": "go.ecdh",
+          "level": "error",
+          "message": {
+            "text": "ECDH (key-exchange, shor) -> ML-KEM-768 (FIPS 203); for TLS use hybrid X25519MLKEM768"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/server.go"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "2fa04285289aca41"
+          }
+        },
+        {
+          "ruleId": "java.kpg",
+          "level": "error",
+          "message": {
+            "text": "RSA/EC/DSA/DH (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/payments/Vault.java"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "74e0fbcab1037296"
+          }
+        },
+        {
+          "ruleId": "java.cipher.rsa",
+          "level": "error",
+          "message": {
+            "text": "RSA encryption (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/payments/Vault.java"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "6e57add51436d83f"
+          }
+        },
+        {
+          "ruleId": "pem.certificate",
+          "level": "warning",
+          "message": {
+            "text": "X.509 certificate (rsaEncryption 2048-bit, expires Dec  3 20:40:44 2027 GMT) (key-material, shor) -> Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "certs/server.crt"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "1aa81d182cb64911"
+          }
+        },
+        {
+          "ruleId": "pem.private",
+          "level": "warning",
+          "message": {
+            "text": "Private Key (algorithm not in header) (key-material, shor) -> Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "certs/server.key"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "f0df8ad516cdda64"
+          }
+        },
+        {
+          "ruleId": "cli.openssl",
+          "level": "warning",
+          "message": {
+            "text": "RSA/EC (openssl CLI) (key-material, shor) -> Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/bootstrap.sh"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "c16d0937161fc044"
+          }
+        },
+        {
+          "ruleId": "aws.kms.spec",
+          "level": "warning",
+          "message": {
+            "text": "RSA/ECC (AWS KMS key spec) (key-material, shor) -> Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/kms.tf"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "e871adbd9d95e82d"
+          }
+        },
+        {
+          "ruleId": "tf.tls_private_key",
+          "level": "warning",
+          "message": {
+            "text": "RSA/ECDSA (Terraform tls_private_key) (key-material, shor) -> Re-issue as ML-DSA / ML-KEM keys (or hybrid) and plan rotation"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/kms.tf"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "69fdbe95ed14bd1f"
+          }
+        },
+        {
+          "ruleId": "cli.sshkeygen",
+          "level": "warning",
+          "message": {
+            "text": "SSH keys (signature, shor) -> ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/bootstrap.sh"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "d627c64bf85df78e"
+          }
+        },
+        {
+          "ruleId": "jose.alg",
+          "level": "warning",
+          "message": {
+            "text": "RSA/ECDSA JWT (signature, shor) -> ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/api/auth.py"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "8d06ea518114a8d6"
+          }
+        },
+        {
+          "ruleId": "py.ec.generate",
+          "level": "warning",
+          "message": {
+            "text": "ECC (signature, shor) -> ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/api/auth.py"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "d4f7aafe058b6e15"
+          }
+        },
+        {
+          "ruleId": "py.ec.curve",
+          "level": "warning",
+          "message": {
+            "text": "ECC (signature, shor) -> ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/api/auth.py"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "1455fe3c207022ae"
+          }
+        },
+        {
+          "ruleId": "java.sig",
+          "level": "warning",
+          "message": {
+            "text": "RSA/ECDSA signature (signature, shor) -> ML-DSA-65 (FIPS 204); SLH-DSA (FIPS 205) for long-lived roots/firmware; hybrid/composite certs during transition"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/payments/Vault.java"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "95ddb6ccdf8b0ec4"
+          }
+        },
+        {
+          "ruleId": "py.hash.weak",
+          "level": "warning",
+          "message": {
+            "text": "MD5/SHA-1 (hash, classical) -> SHA-256 or stronger (SHA-384 / SHA3-384 for long-term integrity)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/api/auth.py"
+                },
+                "region": {
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "ce073e06f7254ac1"
+          }
+        },
+        {
+          "ruleId": "js.hash.weak",
+          "level": "warning",
+          "message": {
+            "text": "MD5/SHA-1 (hash, classical) -> SHA-256 or stronger (SHA-384 / SHA3-384 for long-term integrity)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/client.ts"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "f704fa4949a0150f"
+          }
+        },
+        {
+          "ruleId": "py.rsa.generate",
+          "level": "note",
+          "message": {
+            "text": "RSA (public-key-encryption, shor) -> ML-KEM-768 KEM + AES-256-GCM (KEM/DEM) instead of RSA encryption"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_auth.py"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "6840669ce6a50652"
+          }
+        },
+        {
+          "ruleId": "pqc.mlkem",
+          "level": "none",
+          "message": {
+            "text": "ML-KEM / Kyber (key-exchange, pqc) -> Already post-quantum - verify parameters and hybrid mode"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/pq.go"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "d688c9dec1d25bfe"
+          }
+        },
+        {
+          "ruleId": "pqc.go.mlkem",
+          "level": "none",
+          "message": {
+            "text": "ML-KEM (Go crypto/mlkem) (key-exchange, pqc) -> Already post-quantum - verify parameters and hybrid mode"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/gateway/pq.go"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "qscan/v1": "3133694ba3fa0793"
+          }
+        }
+      ]
+    }
+  ]
+}
